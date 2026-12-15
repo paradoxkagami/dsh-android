@@ -142,7 +142,8 @@ class DshClient(
     }
 
     suspend fun createSession(): Result<String> {
-        val res = callRpc("session/create", JSONObject())
+        val args = JSONObject().put("request", JSONObject())
+        val res = callRpc("session/create", args)
         return res.mapCatching { value ->
             val o = value as? JSONObject ?: error("session/create 返回异常")
             o.optString("sessionId").ifBlank { o.optString("id") }.ifBlank { error("缺少 sessionId") }
@@ -150,16 +151,21 @@ class DshClient(
     }
 
     suspend fun sendPrompt(sessionId: String, text: String, mode: String = "queue"): Result<Unit> {
-        val args = JSONObject()
+        val contentArr = JSONArray().put(
+            JSONObject().put("type", "text").put("text", text)
+        )
+        val req = JSONObject()
+            .put("requestId", UUID.randomUUID().toString())
             .put("sessionId", sessionId)
-            .put("content", text)
             .put("mode", mode)
+            .put("content", contentArr)
+        val args = JSONObject().put("request", req)
         return callRpc("session/prompt", args).map { Unit }
     }
 
     suspend fun abortSession(sessionId: String): Result<Unit> {
-        val args = JSONObject().put("sessionId", sessionId)
-        return callRpc("session/abort", args).map { Unit }
+        val args = JSONObject().put("request", JSONObject().put("sessionId", sessionId))
+        return callRpc("session/cancel", args).map { Unit }
     }
 
     fun followSession(sessionId: String, onUpdate: (FollowUpdate) -> Unit): WebSocket {
@@ -198,10 +204,14 @@ class DshClient(
 
                     if (sid == eventsStreamId && value.optString("type") == "ready") {
                         // 2. Open session/follow after ready handshake
-                        val followArgs = JSONObject()
+                        val address = JSONObject()
+                            .put("kind", "session")
                             .put("sessionId", sessionId)
+                        val followReq = JSONObject()
+                            .put("address", address)
                             .put("assistantStream", true)
                             .put("maxMessages", 200)
+                        val followArgs = JSONObject().put("request", followReq)
                         webSocket.send(
                             JSONObject()
                                 .put("type", "open")

@@ -261,7 +261,8 @@ fun DshAppScreen(
                                     client?.listSessions()?.getOrNull()?.let { sessions = it }
                                     drawerState.close()
                                 } else {
-                                    Toast.makeText(context, "请先等待引擎就绪", Toast.LENGTH_SHORT).show()
+                                    val err = res?.exceptionOrNull()?.message ?: "请先等待引擎就绪"
+                                    Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }) {
