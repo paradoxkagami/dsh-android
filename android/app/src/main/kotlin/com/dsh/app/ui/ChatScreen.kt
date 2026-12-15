@@ -100,6 +100,7 @@ fun DshAppScreen(
     var useWebMode by remember { mutableStateOf(false) }
     var showEngineSheet by remember { mutableStateOf(false) }
     var showAddHostDialog by remember { mutableStateOf(false) }
+    var reconnectNonce by remember { mutableStateOf(0) }
 
     var client by remember { mutableStateOf<DshClient?>(null) }
     var connected by remember { mutableStateOf(false) }
@@ -121,7 +122,7 @@ fun DshAppScreen(
     }
 
     // Reconnect DshClient when host or local engine token changes
-    LaunchedEffect(activeHost.id, activeHost.baseUrl, effectiveToken, engineState.phase) {
+    LaunchedEffect(activeHost.id, activeHost.baseUrl, effectiveToken, engineState.phase, reconnectNonce) {
         activeSocket?.close(1000, "switch")
         activeSocket = null
         connected = false
@@ -436,11 +437,14 @@ fun DshAppScreen(
                     }
                 } else {
                     if (!connected && messages.isEmpty()) {
+                        val engineRunning = !activeHost.isLocal || engineState.phase == EnginePhase.RUNNING
                         EmptyEnginePlaceholder(
                             status = connectionHint,
-                            showStart = activeHost.isLocal && engineState.phase != EnginePhase.STARTING && engineState.phase != EnginePhase.INSTALLING,
+                            showStart = activeHost.isLocal && (engineState.phase == EnginePhase.STOPPED || engineState.phase == EnginePhase.ERROR),
+                            showReconnect = engineRunning,
                             showSafeMode = engineState.consecutiveFailures >= 2,
                             onStart = { DshService.sendAction(context, DshService.ACTION_START) },
+                            onReconnect = { reconnectNonce++ },
                             onSafeStart = { DshService.sendAction(context, DshService.ACTION_START_SAFE) },
                             onOpenRemote = { showAddHostDialog = true },
                         )
@@ -676,8 +680,10 @@ private fun ChatMessageCard(msg: ChatMessage) {
 private fun EmptyEnginePlaceholder(
     status: String,
     showStart: Boolean,
+    showReconnect: Boolean = false,
     showSafeMode: Boolean,
     onStart: () -> Unit,
+    onReconnect: () -> Unit = {},
     onSafeStart: () -> Unit,
     onOpenRemote: () -> Unit,
 ) {
@@ -695,6 +701,12 @@ private fun EmptyEnginePlaceholder(
         if (showStart) {
             OutlinedButton(onClick = onStart) {
                 Text("启动本机引擎", color = DshAccent)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (showReconnect) {
+            OutlinedButton(onClick = onReconnect) {
+                Text("重新连接", color = DshAccent)
             }
             Spacer(Modifier.height(8.dp))
         }

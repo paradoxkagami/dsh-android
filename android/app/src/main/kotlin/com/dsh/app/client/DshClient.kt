@@ -89,7 +89,8 @@ class DshClient(
                 val body = JSONObject()
                     .put("type", "client-request")
                     .put("rpcId", rpcId)
-                    .put("args", args)
+                    .put("method", endpoint)
+                    .put("payload", JSONObject().put("args", args))
                     .toString()
                     .toRequestBody(jsonMedia)
 
@@ -120,7 +121,7 @@ class DshClient(
         }
 
     suspend fun listSessions(): Result<List<SessionItem>> {
-        val res = callRpc("session/list")
+        val res = callRpc("session/list", JSONObject().put("_request", JSONObject()))
         return res.map { value ->
             val arr = when (value) {
                 is JSONArray -> value
