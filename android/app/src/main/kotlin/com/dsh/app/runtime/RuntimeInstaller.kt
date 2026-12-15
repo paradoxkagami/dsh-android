@@ -167,6 +167,14 @@ class RuntimeInstaller(private val context: Context) {
                 return Result.failure(IllegalStateException("无法切换 runtime/engine 目录"))
             }
             nodeBinary().setExecutable(true, false)
+            // Relax SameSite=Strict -> Lax on local loopback auth cookie so external browser ACTION_VIEW redirects work on first hop
+            val connJs = File(engineDir, "app/node_modules/@deepseek-ai/dsh-client-connection/lib/index.js")
+            if (connJs.isFile) {
+                val txt = connJs.readText()
+                if (txt.contains("HttpOnly; SameSite=Strict")) {
+                    connJs.writeText(txt.replace("HttpOnly; SameSite=Strict", "HttpOnly; SameSite=Lax"))
+                }
+            }
             versionFile.writeText(manifest.runtimeVersion)
             oldEngine.deleteRecursively()
             onProgress("内置运行时 v${manifest.runtimeVersion} 就绪（$extractedFiles 个文件）")

@@ -1,6 +1,9 @@
 package com.dsh.app.ui
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.ViewGroup
@@ -9,8 +12,10 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -31,7 +36,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 /**
  * Full-screen embedded Official DSH Web view.
- * Falls back cleanly to external browser if system Android WebView is missing/disabled.
+ * Falls back cleanly to Chrome / system browser + copyable token URL if system WebView is missing.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -48,17 +53,42 @@ fun DshWebView(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("系统 WebView 不可用", color = DshText, fontSize = 16.sp)
+            Text("当前系统未启用 Android WebView", color = DshText, fontSize = 16.sp)
             Spacer(Modifier.height(8.dp))
-            Text(webViewError.orEmpty(), color = DshSubtext, fontSize = 12.sp)
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = {
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                } catch (_: Exception) {
+            Text(
+                "可直接用外部浏览器打开（如首次提示需鉴权，刷新一次页面或粘贴链接打开即可）",
+                color = DshSubtext,
+                fontSize = 12.5.sp,
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = {
+                    val uri = Uri.parse(url)
+                    val chrome = Intent(Intent.ACTION_VIEW, uri).apply {
+                        setPackage("com.android.chrome")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    try {
+                        context.startActivity(chrome)
+                    } catch (_: Exception) {
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "未找到可用浏览器", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }) {
+                    Text("在浏览器中打开", color = DshAccent)
                 }
-            }) {
-                Text("在系统浏览器中打开", color = DshAccent)
+                OutlinedButton(onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("dsh-url", url))
+                    Toast.makeText(context, "已复制带令牌链接", Toast.LENGTH_SHORT).show()
+                }) {
+                    Text("复制链接", color = DshText)
+                }
             }
         }
         return
