@@ -21,6 +21,15 @@ def walk(node, depth):
         yield from walk(c, depth + 1)
 
 
+def redact_sensitive(label, is_password=False):
+    if is_password:
+        return '<PASSWORD>'
+    # Mask 16-19 digit bank card numbers and 18-char PRC ID numbers
+    label = re.sub(r'\b\d{16,19}\b', lambda m: m.group(0)[:4] + '****' + m.group(0)[-4:], label)
+    label = re.sub(r'\b\d{17}[\dXx]\b', lambda m: m.group(0)[:4] + '**********' + m.group(0)[-4:], label)
+    return label
+
+
 def main():
     parser = argparse.ArgumentParser(description='List visible UI nodes with bounds from uiautomator XML')
     parser.add_argument('xml_path', nargs='?', default='/sdcard/ui.xml', help='Path to uiautomator dump XML')
@@ -43,7 +52,8 @@ def main():
             continue
         text = (node.get('text', '') or '').strip()
         desc = (node.get('content-desc', '') or '').strip()
-        label = text or desc
+        is_pwd = node.get('password') == 'true'
+        label = redact_sensitive(text or desc, is_password=is_pwd) if (text or desc or is_pwd) else ''
         if not label:
             continue
         clickable = node.get('clickable') == 'true'

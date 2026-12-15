@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DshApp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#FF131315</item>
+        <item name="android:navigationBarColor">#FF131315</item>
+        <item name="android:windowBackground">#FF131315</item>
+    </style>
+</resources>

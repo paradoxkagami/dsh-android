@@ -1,5 +1,11 @@
 # 构建产物
 apk/build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/runtime-arm64.tar.gz
+runtime-pack/.staging/
 *.apk
 *.apks
 *.dex

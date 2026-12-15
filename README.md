@@ -6,7 +6,14 @@
 
 ## 它是什么
 
-三部分：
+提供两种形态：
+
+### 方式一：统一 Android App（`android/`，推荐，免 Termux、免 Root）
+- **单 APK 一体化应用**（Kotlin + Jetpack Compose，`targetSdk=28`）：内置运行时解压器（`RuntimeInstaller`）、前台保活服务（`DshService`）、崩溃分类与安全模式、日志自动脱敏与一键诊断导出；
+- **移动端原生聊天 UI + 全屏官方 WebView 一键切换**：支持手势侧栏、思考/工具过程自动折叠、生成中插话/停止，以及本机引擎与电脑端远程主机自由切换；
+- 内置运行时打包：执行 `bash runtime-pack/build-runtime.sh --from-adb`（或 `--from-dir`）生成 `android/app/src/main/assets/runtime-arm64.tar.gz`，再在 `android/` 下执行 `gradle :app:assembleDebug` 即可产出离线即用的单 APK。
+
+### 方式二：Termux + 控制面板 + 极简跳转 APK（旧版轻量方案）
 
 | 组件 | 作用 |
 |---|---|
