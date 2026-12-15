@@ -56,7 +56,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("gz", "tar")
+        noCompress += listOf("tgz", "tar")
     }
 }
 

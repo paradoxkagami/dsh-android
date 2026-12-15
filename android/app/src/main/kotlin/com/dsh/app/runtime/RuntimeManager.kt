@@ -3,6 +3,7 @@ package com.dsh.app.runtime
 import android.content.Context
 import android.os.Build
 import android.os.StatFs
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -75,6 +76,7 @@ class RuntimeManager(private val context: Context) {
             if (rawTail.size >= 120) rawTail.removeFirst()
             rawTail.addLast(rawLine)
             val safe = if (isSystem) rawLine else LogRedactor.redact(rawLine)
+            Log.i("DshRuntime", safe)
             if (redactedLogs.size >= MAX_LOG_LINES) redactedLogs.removeFirst()
             redactedLogs.addLast(safe)
             _state.value = _state.value.copy(logs = redactedLogs.toList())
@@ -173,6 +175,8 @@ class RuntimeManager(private val context: Context) {
                 env["DSH_HOME"] = File(installer.homeDir, ".dsh").absolutePath
                 env["TMPDIR"] = installer.tmpDir.absolutePath
                 env["LD_LIBRARY_PATH"] = installer.libDir().absolutePath
+                env["OPENSSL_CONF"] = "/dev/null"
+                env["SSL_CERT_DIR"] = "/system/etc/security/cacerts"
                 env["PATH"] = "${File(installer.engineDir, "bin").absolutePath}:/system/bin:/system/xbin"
                 env["DSH_BOOT_CACHE"] = if (safeMode) "0" else "1"
                 env["DSH_BOOT_CACHE_ROOTS"] = File(installer.appDir(), "node_modules").absolutePath

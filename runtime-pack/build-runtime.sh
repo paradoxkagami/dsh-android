@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OUT_DIR="$REPO_ROOT/android/app/src/main/assets"
 WORK_DIR="$SCRIPT_DIR/.staging"
-ARCHIVE="$OUT_DIR/runtime-arm64.tar.gz"
+ARCHIVE="$OUT_DIR/runtime-arm64.tgz"
 MANIFEST="$OUT_DIR/runtime-manifest.json"
 VERSION="${RUNTIME_VERSION:-1.0.0}"
 
@@ -41,13 +41,13 @@ elif [ "$MODE" = "--from-adb" ]; then
     mkdir -p \"\$TMP/bin\" \"\$TMP/lib\" \"\$TMP/app\"
     cp -L \"\$PREFIX/bin/node\" \"\$TMP/bin/node\"
     # Copy required Termux shared libraries for node and pty.node
-    for lib in libc++_shared.so libuv.so libcares.so libcrypto.so.3 libssl.so.3 libz.so.1 libbrotlidec.so.1 libbrotlienc.so.1 libbrotlicommon.so.1 libicui18n.so* libicuuc.so* libicudata.so* libsqlite3.so* libnghttp2.so* libnghttp3.so* libngtcp2.so* libsimdjson.so* libada.so* libzstd.so* libandroid-support.so; do
+    for lib in libc++_shared.so libuv.so libcares.so* libffi.so* libcrypto.so.3 libssl.so.3 libz.so.1 libbrotlidec.so.1 libbrotlienc.so.1 libbrotlicommon.so.1 libicui18n.so* libicuuc.so* libicudata.so* libsqlite3.so* libnghttp2.so* libnghttp3.so* libngtcp2.so* libsimdjson.so* libada.so* libzstd.so* libandroid-support.so; do
       for f in \$PREFIX/lib/\$lib; do
         [ -e \"\$f\" ] && cp -a \"\$f\" \"\$TMP/lib/\" || true
       done
     done
     cp -a \"\$HOME_DIR/dsh-app/package.json\" \"\$TMP/app/\"
-    cp -a \"\$HOME_DIR/dsh-app/node_modules\" \"\$TMP/app/\"
+    tar --exclude='*.map' --exclude='*.d.ts' --exclude='*.android.bak' -cf - -C \"\$HOME_DIR/dsh-app\" node_modules | tar -xf - -C \"\$TMP/app\"
     tar -czf /data/local/tmp/runtime-raw.tar.gz -C \"\$TMP\" bin lib app
     rm -rf \"\$TMP\"
     ls -lh /data/local/tmp/runtime-raw.tar.gz
@@ -73,7 +73,7 @@ cat > "$MANIFEST" <<EOF
 {
   "runtimeVersion": "$VERSION",
   "abi": "arm64-v8a",
-  "asset": "runtime-arm64.tar.gz",
+  "asset": "runtime-arm64.tgz",
   "sha256": "$SHA256",
   "bytes": $BYTES,
   "entry": "app/node_modules/@deepseek-ai/dsh/lib/bin.js"

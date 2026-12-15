@@ -5,6 +5,8 @@ android/build/
 android/app/build/
 android/local.properties
 android/app/src/main/assets/runtime-arm64.tar.gz
+android/app/src/main/assets/runtime-arm64.tgz
+android/app/src/main/assets/runtime-manifest.json
 runtime-pack/.staging/
 *.apk
 *.apks

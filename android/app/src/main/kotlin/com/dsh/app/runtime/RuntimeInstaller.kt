@@ -93,11 +93,27 @@ class RuntimeInstaller(private val context: Context) {
             stagingDir.deleteRecursively()
             stagingDir.mkdirs()
 
-            val digest = MessageDigest.getInstance("SHA-256")
+            if (manifest.sha256.isNotBlank()) {
+                onProgress("正在校验运行时包完整性…")
+                val digest = MessageDigest.getInstance("SHA-256")
+                val buf = ByteArray(64 * 1024)
+                context.assets.open(manifest.asset).use { raw ->
+                    var n = raw.read(buf)
+                    while (n != -1) {
+                        digest.update(buf, 0, n)
+                        n = raw.read(buf)
+                    }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                if (!actual.equals(manifest.sha256, ignoreCase = true)) {
+                    stagingDir.deleteRecursively()
+                    return Result.failure(IllegalStateException("运行时包 SHA-256 校验失败"))
+                }
+            }
+
             var extractedFiles = 0
             context.assets.open(manifest.asset).use { rawStream ->
-                val dis = DigestInputStream(BufferedInputStream(rawStream, 64 * 1024), digest)
-                GzipCompressorInputStream(dis).use { gzis ->
+                GzipCompressorInputStream(BufferedInputStream(rawStream, 64 * 1024)).use { gzis ->
                     TarArchiveInputStream(gzis).use { tis ->
                         val canonicalRoot = stagingDir.canonicalPath + File.separator
                         var entry = tis.nextEntry
@@ -137,14 +153,6 @@ class RuntimeInstaller(private val context: Context) {
                             entry = tis.nextEntry
                         }
                     }
-                }
-            }
-
-            if (manifest.sha256.isNotBlank()) {
-                val actual = digest.digest().joinToString("") { "%02x".format(it) }
-                if (!actual.equals(manifest.sha256, ignoreCase = true)) {
-                    stagingDir.deleteRecursively()
-                    return Result.failure(IllegalStateException("运行时包 SHA-256 校验失败"))
                 }
             }
 
